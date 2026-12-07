@@ -1,0 +1,2577 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If Abiliner CHESS</title>
+
+<style>
+:root {
+ --bg:#0d1220;
+ --panel:#171f33;
+ --panel2:#202b43;
+ --text:#eef3ff;
+ --muted:#9eacc8;
+ --accent:#72c8ff;
+ --gold:#f4c96b;
+}
+* { box-sizing:border-box; }
+body {
+ margin:0;
+ background:radial-gradient(circle at 50% 0,#1d3151,var(--bg) 55%);
+ color:var(--text);
+ font-family:system-ui,sans-serif;
+}
+header {
+ padding:16px;
+ border-bottom:1px solid #34415c;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:10px;
+}
+h1 { margin:0; font-size:26px; }
+main {
+ max-width:1200px;
+ margin:auto;
+ padding:14px;
+ display:grid;
+ grid-template-columns:minmax(280px,1.2fr) minmax(270px,.8fr);
+ gap:15px;
+}
+.panel {
+ background:#141d30ef;
+ border:1px solid #34415c;
+ border-radius:15px;
+ padding:15px;
+ min-width:0;
+}
+.board-wrap { max-width:680px; margin:auto; }
+.board-wrap {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 5px solid #71829e;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sq {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+}
+.sq.light { background:#dce4ef; }
+.sq.dark { background:#7186a5; }
+.sq.sel { outline:4px solid var(--gold); outline-offset:-4px; }
+.sq.target:after {
+ content:"";
+ position:absolute;
+ width:20%;
+ aspect-ratio:1;
+ border-radius:50%;
+ background:#173e65aa;
+}
+.sq.capture:after {
+ content:"";
+ position:absolute;
+ inset:4px;
+ border:4px solid #a22d48;
+ border-radius:50%;
+}
+.piece-symbol {
+ font-size:clamp(23px,5vw,51px);
+ line-height:1;
+ color:#111827;
+ z-index:1;
+}
+.piece-name {
+ font-size:clamp(7px,1.5vw,12px);
+ font-weight:800;
+ color:#15233a;
+ background:#ffffffbb;
+ border-radius:4px;
+ padding:1px 4px;
+ margin-top:2px;
+ z-index:1;
+}
+.coord {
+ position:absolute;
+ left:3px;
+ top:2px;
+ font-size:9px;
+ color:#26354e;
+ opacity:.65;
+}
+.row {
+ display:flex;
+ gap:8px;
+ align-items:center;
+ flex-wrap:wrap;
+}
+.btn,select {
+ background:var(--panel2);
+ border:1px solid #455879;
+ color:var(--text);
+ padding:9px 12px;
+ border-radius:9px;
+ cursor:pointer;
+}
+.btn.primary {
+ background:#24567b;
+ border-color:#4c9bd0;
+}
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+h2 { font-size:16px; margin:0 0 12px; }
+h3 { font-size:14px; margin:15px 0 8px; color:#c8d8f2; }
+.muted { color:var(--muted); font-size:13px; }
+.stat {
+ background:var(--panel2);
+ padding:10px;
+ border-radius:10px;
+ flex:1;
+ min-width:90px;
+}
+.stat b {
+ display:block;
+ font-size:21px;
+ color:var(--gold);
+}
+.status {
+ margin:12px 0;
+ min-height:24px;
+ color:var(--muted);
+}
+.tabs {
+ display:flex;
+ gap:6px;
+ margin-bottom:12px;
+}
+.tab { flex:1; }
+.tab.active {
+ background:#24567b;
+ border-color:var(--accent);
+}
+.log {
+ height:120px;
+ overflow:auto;
+ background:#0b1220;
+ border-radius:9px;
+ padding:9px;
+ font-size:12px;
+ color:#b9c8df;
+}
+.log div {
+ padding:3px 0;
+ border-bottom:1px solid #1c2a40;
+}
+.char {
+ background:var(--panel2);
+ border:1px solid #3b4c6a;
+ border-radius:10px;
+ padding:10px;
+ margin-bottom:8px;
+}
+.hidden { display:none; }
+#result {
+ display:none;
+ text-align:center;
+ font-size:24px;
+ color:var(--gold);
+ font-weight:bold;
+ padding:15px;
+}
+@media(max-width:800px) {
+ main { grid-template-columns:1fr; padding:8px; }
+ .panel { padding:10px; }
+ h1 { font-size:21px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>
+  <h1>IF ABILINER <span style="color:#72c8ff">CHESS</span></h1>
+  <small>Ability Chess Prototype</small>
+ </div>
+ <div class="row">
+  <select id="mode">
+   <option value="cpu">コンピュータ戦</option>
+   <option value="local">2人対戦</option>
+  </select>
+  <select id="humanSide">
+   <option value="w">あなた：白</option>
+   <option value="b">あなた：黒</option>
+  </select>
+ </div>
+</header>
+
+<main>
+
+<section class="panel">
+
+ <div class="row" style="justify-content:space-between">
+  <h2>対局盤面</h2>
+  <div class="row">
+   <button class="btn" id="flip">盤面反転</button>
+   <button class="btn" id="reset">リセット</button>
+  </div>
+ </div>
+
+ <div class="board-wrap">
+  <div id="board" class="board"></div>
+ </div>
+
+ <div id="status" class="status">対局開始</div>
+ <div id="result"></div>
+
+ <div class="row">
+  <div class="stat">
+   <span class="muted">白エレメント</span>
+   <b id="whiteEl">0</b>
+  </div>
+  <div class="stat">
+   <span class="muted">黒エレメント</span>
+   <b id="blackEl">0</b>
+  </div>
+  <div class="stat">
+   <span class="muted">手番</span>
+   <b id="turn" style="font-size:17px">白</b>
+  </div>
+ </div>
+
+ <h3>選択中の駒</h3>
+ <div id="selectedInfo" class="muted">
+  盤面の駒を選択してください。
+ </div>
+
+ <div class="row" style="margin-top:12px">
+  <button class="btn primary" id="ability" disabled>
+   固有能力を発動
+  </button>
+  <button class="btn" id="cancel" disabled>
+   キャンセル
+  </button>
+ </div>
+
+ <div id="abilityChoice" class="row hidden" style="margin-top:10px"></div>
+
+ <p class="muted">
+  能力を発動すると効果音が鳴ります。
+ </p>
+
+</section>
+
+<aside class="panel">
+
+ <div class="tabs">
+  <button class="btn tab active" data-tab="deck">デッキ編成</button>
+  <button class="btn tab" data-tab="rules">能力一覧</button>
+ </div>
+
+ <div id="deck">
+  <h2>デッキ編成</h2>
+  <p class="muted">
+   駒種ごとにキャラクターを設定できます。
+  </p>
+
+  <select id="sideSelect" style="width:100%;margin-bottom:12px">
+   <option value="w">白のデッキ</option>
+   <option value="b">黒のデッキ</option>
+  </select>
+
+  <div id="slots"></div>
+
+  <div class="stat">
+   <span class="muted">初期エレメント合計</span>
+   <b id="deckTotal">0</b>
+  </div>
+
+  <button class="btn primary" id="applyDeck"
+   style="width:100%;margin-top:10px">
+   編成を反映して対局開始
+  </button>
+ </div>
+
+ <div id="rules" class="hidden">
+  <h2>キャラクター能力</h2>
+  <div id="abilityList"></div>
+ </div>
+
+ <h3>対局ログ</h3>
+ <div id="log" class="log"></div>
+
+</aside>
+</main>
+
+<script type="module">
+import { Chess } from
+ "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
+
+/* =================================
+   キャラクター設定
+================================= */
+
+const CHARS = [
+ {
+  id:"yomi", name:"夜見玲弥", short:"夜見",
+  kind:"King", el:500, aNum:1, kindNums:{King:-1},
+  ability:"三次元掌握",
+  type:"固有移動型", cost:300,
+  desc:"自分のキングを2マス以内の空きマスへ転位させる。"
+ },
+ {
+  id:"shoya", name:"照樹翔哉", short:"翔哉",
+  kind:"Queen", el:360, aNum:2, kindNums:{Queen:-2},
+  ability:"魔剣結界陣",
+  type:"攻撃型", cost:400,
+  desc:"直線上3マス以内にいる敵駒を攻撃する。"
+ },
+ {
+  id:"sora", name:"ソラ・シュラランテ", short:"ソラ",
+  kind:"Queen", el:300, aNum:3, kindNums:{Queen:-1},
+  ability:"星華乱舞",
+  type:"攻撃型", cost:400,
+  desc:"周囲2マス以内の敵駒を攻撃する。"
+ },
+ {
+  id:"shuria", name:"シュリア・フェンヴ", short:"シュリ",
+  kind:"Bishop", el:280, aNum:6, kindNums:{Bishop:-1},
+  ability:"天候掌握",
+  type:"地形型", cost:120,
+  desc:"選択した駒の列に嵐を発生させる。"
+ },
+ {
+  id:"hakuto", name:"天理白兎", short:"白兎",
+  kind:"Knight", el:250, aNum:7, kindNums:{Knight:-2},
+  ability:"炎水分解",
+  type:"攻撃型", cost:270,
+  desc:"ナイトの移動範囲にいる敵駒を攻撃する。"
+ },
+ {
+  id:"karin", name:"速川夏鈴", short:"夏鈴",
+  kind:"Knight", el:220, aNum:8, kindNums:{Knight:-1},
+  ability:"音響絶界",
+  type:"変化型", cost:230,
+  desc:"敵駒1体の移動を相手の次の手番中だけ封じる。"
+ },
+ {
+  id:"rook", name:"一般能力者（守備型）", short:"守備",
+  kind:"Rook", el:160, aNum:4, kindNums:{Rook:-1},
+  ability:"簡易結界",
+  type:"回避型", cost:120,
+  desc:"味方駒1体に結界を付与する。"
+ },
+ {
+  id:"bishop", name:"一般能力者（感知型）", short:"感知",
+  kind:"Bishop", el:140, aNum:5, kindNums:{Bishop:-2},
+  ability:"気配感知",
+  type:"魔法型", cost:100,
+  desc:"次の相手ターン中、能力攻撃を防ぐ。"
+ },
+ {
+  id:"pawn", name:"一般能力者", short:"一般",
+  kind:"Pawn", el:80, aNum:9, kindNums:{Pawn:-1},
+  ability:"前進強化",
+  type:"固有移動型", cost:80,
+  desc:"ポーンを通常の合法手で移動させる。"
+ },
+ {
+  id:"meigetsu", name:"麗世迷月", short:"迷月",
+  kind:"King", el:300, aNum:10, kindNums:{King:0},
+  ability:"誤動操作",
+  type:"アクション系", cost:400,
+  desc:"相手の駒をその駒ができる通常の移動方法で移動させる。次のターン、相手は通常移動では元の位置に戻すことはできない（何らかの能力でなら可能）。",
+  note:"CPUはこの能力を使用しません"
+ },
+ {
+  id:"aroran", name:"アロラン・メルファ", short:"アロラン",
+  kind:"King", el:500, aNum:11, kindNums:{King:1},
+  ability:"エンチャントボール",
+  type:"アクション系", cost:700,
+  desc:"直線上2マス以内の敵駒を1つ選び、そこから正方形1マス以内の敵駒全てに攻撃する。"
+ },
+ {
+  id:"kagiri", name:"核夜蚊霧", short:"蚊霧",
+  kind:"Rook", el:250, aNum:12, kindNums:{Rook:0},
+  ability:"爆裂・解",
+  type:"アクション系", cost:400,
+  desc:"正方形1マス以内の他の駒を全て攻撃する（味方を含む）。"
+ },
+ {
+  id:"rairen", name:"ライレン・レイトル", short:"ライレン",
+  kind:"Rook", el:400, aNum:13, kindNums:{Rook:1},
+  ability:"逆転支配",
+  type:"アクション系", cost:500,
+  desc:"駒の種類が同じ味方駒1つと相手駒1つの位置を交換する。",
+  note:"CPUはこの能力を使用しません"
+ },
+ {
+  id:"kyouha", name:"漸刻鏡波", short:"鏡波",
+  kind:"Bishop", el:500, aNum:15, kindNums:{Bishop:0},
+  ability:"窮奇惨禅翼",
+  type:"同時能力", cost:550,
+  desc:"正方形1マス以内の駒を全て、起点駒との相対方向に吹き飛ばす（駒またはボード端に当たるまで飛ぶ）。",
+  ability2:{
+   key:"kyouha_tide",
+   ability:"饕餮狂潮汐",
+   type:"同時能力", cost:900,
+   desc:"次の自分のターンになるまでの間、自分のマスと同じ色のマスに居る駒は、敵味方関係なく通常移動ができなくなる。"
+  },
+  note:"CPUはこの能力を使用しません"
+ },
+ {
+  id:"ast", name:"アスト・ルセウス", short:"アスト",
+  kind:"Knight", el:400, aNum:16, kindNums:{Knight:0},
+  ability:"解淵眼",
+  type:"アクション系", cost:500,
+  desc:"通常行動を1度する。その行動で駒を取った場合、もう一度通常行動する。"
+ },
+ {
+  id:"nanase", name:"常世七星", short:"七星",
+  kind:"Rook", el:300, aNum:14, kindNums:{Rook:2},
+  ability:"ダストサテライト",
+  type:"アクション系", cost:350,
+  desc:"自分と同じ行に能力無しのポーンを新たに配置できる（敵陣の一番奥に配置した場合は昇格しない）。",
+  note:"CPUはこの能力を使用しません"
+ }
+];
+
+// ダストサテライトで配置された「能力なしポーン」専用のキャラ情報
+const NO_ABILITY_CHAR = {
+ id:"nopawn", name:"能力なしポーン", short:"ポーン",
+ kind:"Pawn", el:0,
+ ability:"なし",
+ type:"なし", cost:0,
+ desc:"ダストサテライトで配置されたポーン。能力を持たない。"
+};
+
+const KIND_LETTER = {
+ King:"K", Queen:"Q", Rook:"R",
+ Bishop:"B", Knight:"N", Pawn:"P"
+};
+
+// その駒種での番号（将来、1キャラが2種の駒になれる場合はここに足す）
+function kindNumOf(c,kind) {
+ return c.kindNums && c.kindNums[kind]!==undefined
+  ? c.kindNums[kind] : 0;
+}
+
+const DEFAULT_DECKS = {
+ w:{
+  King:"yomi",
+  Queen:"shoya",
+  Rook:"rook",
+  Bishop:"shuria",
+  Knight:"hakuto",
+  Pawn:"pawn"
+ },
+ b:{
+  King:"yomi",
+  Queen:"sora",
+  Rook:"rook",
+  Bishop:"bishop",
+  Knight:"karin",
+  Pawn:"pawn"
+ }
+};
+
+let decks = structuredClone(DEFAULT_DECKS);
+let game = null;
+let selected = null;
+let flipped = false;
+let thinking = false;
+let abilityMode = false;
+let winner = null;
+let promotedPawns = new Set();
+let abilityData = null;
+let noReturn = null;
+let noAbilityPawns = new Set();
+let pendingAbility = null;
+let abilityChoosing = null;
+let kaiengan = null;
+let tide = null;
+
+let elements = {w:0,b:0};
+let weather = null;
+let silenced = null;
+let shields = {};
+let magicGuard = {w:false,b:false};
+
+let logs = [];
+let audioContext = null;
+
+const $ = id => document.getElementById(id);
+
+const GLYPH = {
+ w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+ b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+};
+
+const VALUE = {
+ p:100,n:320,b:330,r:500,q:900,k:20000
+};
+
+function getChar(id) {
+ return CHARS.find(c=>c.id===id);
+}
+
+function pieceKind(type) {
+ return {
+  k:"King",q:"Queen",r:"Rook",
+  b:"Bishop",n:"Knight",p:"Pawn"
+ }[type];
+}
+
+function enemy(color) {
+ return color==="w"?"b":"w";
+}
+
+function sideName(color) {
+ return color==="w"?"白":"黒";
+}
+
+function getPieceChar(piece,square) {
+ // ダストサテライトのポーンは能力なし（昇格しても能力なしのまま）
+ if(square && noAbilityPawns.has(square)) {
+  return NO_ABILITY_CHAR;
+ }
+ // 昇格したポーンは見た目と動きはクイーンでも、キャラクターはポーンのまま
+ if(square && promotedPawns.has(square)) {
+  return getChar(decks[piece.color].Pawn);
+ }
+ return getChar(
+  decks[piece.color][pieceKind(piece.type)]
+ );
+}
+
+function getPieceName(piece,square) {
+ return getPieceChar(piece,square).short;
+}
+
+// 通常移動・CPU移動の結果に合わせて昇格ポーンの記録を追従させる
+function trackPromotionMove(result) {
+ if(!result)return;
+
+ if(result.captured) {
+  promotedPawns.delete(result.to);
+  noAbilityPawns.delete(result.to);
+ }
+
+ if(promotedPawns.has(result.from)) {
+  promotedPawns.delete(result.from);
+  promotedPawns.add(result.to);
+ }
+
+ if(noAbilityPawns.has(result.from)) {
+  noAbilityPawns.delete(result.from);
+  noAbilityPawns.add(result.to);
+ }
+
+ if(result.promotion) {
+  promotedPawns.add(result.to);
+ }
+}
+
+// 駒が盤面から除去される時の記録掃除
+function clearPieceRecords(square) {
+ promotedPawns.delete(square);
+ noAbilityPawns.delete(square);
+}
+
+/* =================================
+   エレメント
+================================= */
+
+function deckTotal(color) {
+ return (
+  getChar(decks[color].King).el+
+  getChar(decks[color].Queen).el+
+  2*getChar(decks[color].Rook).el+
+  2*getChar(decks[color].Bishop).el+
+  2*getChar(decks[color].Knight).el+
+  8*getChar(decks[color].Pawn).el
+ );
+}
+
+function updateElements() {
+ $("whiteEl").textContent =
+  game.turn()==="w" ? elements.w : "非公開";
+
+ $("blackEl").textContent =
+  game.turn()==="b" ? elements.b : "非公開";
+}
+
+/* =================================
+   効果音
+================================= */
+
+function playSound(id) {
+ try {
+  const AudioCtx =
+   window.AudioContext || window.webkitAudioContext;
+
+  if(!AudioCtx)return;
+
+  if(!audioContext)audioContext=new AudioCtx();
+
+  if(audioContext.state==="suspended") {
+   audioContext.resume();
+  }
+
+  const notes = {
+   yomi:[440,660,880],
+   shoya:[220,440,880],
+   sora:[660,880,1100],
+   shuria:[180,260,390],
+   hakuto:[330,660,440],
+   karin:[880,660,440],
+   rook:[260,390,520],
+   bishop:[520,780,1040],
+   pawn:[300,450,600]
+  };
+
+  const frequencies=notes[id]||[440,660,880];
+  const now=audioContext.currentTime;
+
+  frequencies.forEach((freq,i)=>{
+   const osc=audioContext.createOscillator();
+   const gain=audioContext.createGain();
+
+   osc.type=id==="shuria"?"triangle":"sine";
+   osc.frequency.setValueAtTime(freq,now+i*.09);
+
+   gain.gain.setValueAtTime(.0001,now+i*.09);
+   gain.gain.exponentialRampToValueAtTime(
+    .12,now+i*.09+.02
+   );
+   gain.gain.exponentialRampToValueAtTime(
+    .0001,now+i*.09+.22
+   );
+
+   osc.connect(gain);
+   gain.connect(audioContext.destination);
+
+   osc.start(now+i*.09);
+   osc.stop(now+i*.09+.23);
+  });
+
+ } catch(error) {
+  console.warn("Sound error:",error);
+ }
+}
+
+
+// =================================
+// 駒の移動音
+// =================================
+function playMoveSound(captured=false, king=false) {
+ try {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return;
+  if(!audioContext) audioContext=new AudioCtx();
+  if(audioContext.state==="suspended") audioContext.resume();
+
+  const ctx=audioContext;
+  const now=ctx.currentTime;
+  const duration=king ? 0.34 : captured ? 0.25 : 0.17;
+  const base=king ? 155 : captured ? 245 : 390;
+
+  // 駒が盤に当たる低めの「コツッ」という音
+  const body=ctx.createOscillator();
+  const bodyGain=ctx.createGain();
+  body.type="triangle";
+  body.frequency.setValueAtTime(base,now);
+  body.frequency.exponentialRampToValueAtTime(base*0.38,now+duration);
+  bodyGain.gain.setValueAtTime(0.0001,now);
+  bodyGain.gain.exponentialRampToValueAtTime(king?0.2:captured?0.15:0.105,now+0.008);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+  body.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  body.start(now);
+  body.stop(now+duration);
+
+  // 金属が触れ合うような短い高音
+  const ring=ctx.createOscillator();
+  const ringGain=ctx.createGain();
+  ring.type="sine";
+  ring.frequency.setValueAtTime(king?780:captured?1120:1580,now);
+  ringGain.gain.setValueAtTime(0.0001,now);
+  ringGain.gain.exponentialRampToValueAtTime(king?0.07:captured?0.055:0.04,now+0.004);
+  ringGain.gain.exponentialRampToValueAtTime(0.0001,now+(king?0.32:0.13));
+  ring.connect(ringGain);
+  ringGain.connect(ctx.destination);
+  ring.start(now);
+  ring.stop(now+(king?0.32:0.13));
+ } catch(error) {
+  console.warn("Move sound error:",error);
+ }
+}
+
+
+/* =================================
+   初期化
+================================= */
+
+function addLog(message) {
+ logs.unshift(message);
+
+ $("log").innerHTML=logs.slice(0,35)
+  .map(x=>`<div>${x}</div>`).join("");
+}
+
+// chess.js標準の「自分のキングを危険にさらす手を禁止する」判定を無効化する。
+// 駒の移動範囲・駒の間の障害物・ポーンの特殊移動などはそのまま維持する。
+function enableUnsafeKingMoves(chess) {
+ const originalMoves=chess._moves.bind(chess);
+ const originalAttacked=chess._attacked.bind(chess);
+
+ chess._moves=function(options={}) {
+  // pseudo-legal movesを使い、キングの安全性による除外を行わない。
+  // キャスリング時の「チェック中／通過マスが攻撃されている」制限も外す。
+  this._attacked=()=>false;
+  try {
+   return originalMoves({...options,legal:false});
+  } finally {
+   this._attacked=originalAttacked;
+  }
+ };
+
+ return chess;
+}
+
+function init() {
+ game=enableUnsafeKingMoves(new Chess());
+
+ selected=null;
+ abilityMode=false;
+ thinking=false;
+ winner=null;
+ promotedPawns=new Set();
+ abilityData=null;
+ noReturn=null;
+ noAbilityPawns=new Set();
+ pendingAbility=null;
+ abilityChoosing=null;
+ kaiengan=null;
+ tide=null;
+
+ weather=null;
+ silenced=null;
+ shields={};
+ magicGuard={w:false,b:false};
+
+ elements={
+  w:deckTotal("w"),
+  b:deckTotal("b")
+ };
+
+ logs=[];
+ $("result").style.display="none";
+
+ addLog("対局を開始しました。");
+
+ render();
+
+ if(isCpuTurn())cpuMove();
+}
+
+function isCpuTurn() {
+ return $("mode").value==="cpu" &&
+  game.turn()!==$("humanSide").value;
+}
+
+function isFinished() {
+ return winner!==null || game.isGameOver();
+}
+
+/* =================================
+   能力による移動制限
+================================= */
+
+function squareParity(square) {
+ return (square.charCodeAt(0)-97+Number(square[1]))%2;
+}
+
+function isAbilityBlocked(move) {
+ const color=game.turn();
+
+ // 饕餮狂潮汐：発動者以外の手番では、同じ色のマスに居る駒は通常移動できない
+ if(
+  tide &&
+  color!==tide.owner &&
+  squareParity(move.from)===tide.parity
+ )return true;
+
+ if(weather && weather.color===color) {
+  if(
+   move.from[0]===weather.file ||
+   move.to[0]===weather.file
+  )return true;
+ }
+
+ if(
+  silenced &&
+  silenced.color===color &&
+  move.from===silenced.square
+ )return true;
+
+ if(
+  move.captured &&
+  shields[move.to]===enemy(color)
+ )return true;
+
+ return false;
+}
+
+function legalMoves(options={},ignoreNoReturn=false) {
+ return game.moves(options).filter(move=>{
+  if(isAbilityBlocked(move))return false;
+
+  if(
+   !ignoreNoReturn &&
+   noReturn &&
+   noReturn.color===game.turn() &&
+   move.from===noReturn.square &&
+   move.to===noReturn.forbidden
+  )return false;
+
+  return true;
+ });
+}
+
+function expireEffects(movedColor) {
+ const next=game.turn();
+
+ if(weather && weather.color===movedColor) {
+  weather=null;
+ }
+
+ if(silenced && silenced.color===movedColor) {
+  silenced=null;
+ }
+
+ if(noReturn && noReturn.color===movedColor) {
+  noReturn=null;
+ }
+
+ for(const square of Object.keys(shields)) {
+  if(shields[square]===next) {
+   delete shields[square];
+  }
+ }
+
+ if(magicGuard[next]) {
+  magicGuard[next]=false;
+ }
+
+ if(tide && tide.owner===next) {
+  tide=null;
+ }
+}
+
+/* =================================
+   勝敗判定
+================================= */
+
+function checkOutcome() {
+ if(winner)return;
+
+ if(game.isCheckmate()) {
+  winner=enemy(game.turn());
+  addLog(sideName(winner)+"の勝利！チェックメイト！");
+  return;
+ }
+
+ if(game.isDraw()) {
+  addLog("引き分けです。");
+  return;
+ }
+
+ if(
+  game.isCheck() &&
+  legalMoves({verbose:true}).length===0
+ ) {
+  winner=enemy(game.turn());
+  addLog(sideName(winner)+"の勝利！");
+ }
+}
+
+/* =================================
+   盤面描画
+================================= */
+
+function render() {
+ if(abilityChoosing && abilityChoosing!==selected) {
+  abilityChoosing=null;
+  pendingAbility=null;
+  $("abilityChoice").classList.add("hidden");
+ }
+
+ const board=$("board");
+ board.innerHTML="";
+
+ const files=flipped
+  ?["h","g","f","e","d","c","b","a"]
+  :["a","b","c","d","e","f","g","h"];
+
+ const ranks=flipped
+  ?[1,2,3,4,5,6,7,8]
+  :[8,7,6,5,4,3,2,1];
+
+ const moves=selected
+  ?(abilityMode && abilityData
+    ?abilitySecondStageMoves()
+    :legalMoves({square:selected,verbose:true}))
+  :[];
+
+ for(let ri=0;ri<8;ri++) {
+  for(let fi=0;fi<8;fi++) {
+   const square=files[fi]+ranks[ri];
+   const piece=game.get(square);
+
+   const el=document.createElement("button");
+
+   el.className="sq "+
+    (((ri+fi)%2)?"dark":"light");
+
+   if(selected===square) {
+    el.classList.add("sel");
+   }
+
+   if(moves.some(m=>m.to===square)) {
+    el.classList.add(piece?"capture":"target");
+   }
+
+   const coord=document.createElement("span");
+   coord.className="coord";
+   coord.textContent=square;
+   el.appendChild(coord);
+
+   if(piece) {
+    const symbol=document.createElement("span");
+    symbol.className="piece-symbol";
+    symbol.textContent=GLYPH[piece.color][piece.type];
+
+    const name=document.createElement("span");
+    name.className="piece-name";
+    name.textContent=getPieceName(piece,square);
+
+    el.append(symbol,name);
+   }
+
+   el.addEventListener("click",()=>clickSquare(square));
+   board.appendChild(el);
+  }
+ }
+
+ $("turn").textContent=sideName(game.turn());
+ updateElements();
+
+ if(winner) {
+  $("status").textContent=sideName(winner)+"の勝利！";
+  $("result").style.display="block";
+  $("result").textContent=sideName(winner)+" WIN!";
+ } else if(game.isCheck()) {
+  $("status").textContent="チェック！ "+sideName(game.turn())+"の手番";
+ } else if(abilityMode) {
+  $("status").textContent="能力の対象を選択してください。";
+ } else {
+  $("status").textContent=
+   sideName(game.turn())+"の手番です。"+
+   (tide?"（饕餮狂潮汐の効果中：同じ色のマスの駒は動けない）":"")+
+   (kaiengan?"（解淵眼：通常行動をしてください）":"");
+ }
+
+ const piece=selected?game.get(selected):null;
+
+ if(piece) {
+  const c=getPieceChar(piece,selected);
+
+  if(c.ability2 && !pendingAbility) {
+   $("selectedInfo").innerHTML=
+    `<b>${selected}：${c.name}</b><br>`+
+    `${c.ability}（${c.type}）<br>`+
+    `消費エレメント：${c.cost}<br>`+
+    `${c.desc}<br>`+
+    `${c.ability2.ability}（${c.ability2.type}）<br>`+
+    `消費エレメント：${c.ability2.cost}<br>`+
+    `${c.ability2.desc}`;
+  } else {
+   const disp=pendingAbility || c;
+
+   $("selectedInfo").innerHTML=
+    `<b>${selected}：${c.name}</b>`+
+    (promotedPawns.has(selected)?"（昇格したポーン）":"")+
+    (noAbilityPawns.has(selected)?"（能力なしポーン）":"")+
+    `<br>`+
+    `${disp.ability}（${disp.type}）<br>`+
+    `消費エレメント：${disp.cost}<br>`+
+    `${disp.desc}`;
+  }
+
+  $("ability").disabled=
+   piece.color!==game.turn() ||
+   thinking ||
+   isFinished() ||
+   c.id==="nopawn";
+
+ } else {
+  $("selectedInfo").textContent=
+   "盤面の駒を選択してください。";
+
+  $("ability").disabled=true;
+ }
+
+ $("cancel").disabled=!abilityMode;
+}
+
+function abilitySecondStageMoves() {
+ const piece=selected?game.get(selected):null;
+ if(!piece || !abilityData)return [];
+
+ const c=getPieceChar(piece,selected);
+
+ if(c.id==="meigetsu") {
+  return enemyPieceMoves(abilityData.from);
+ }
+
+ if(c.id==="rairen") {
+  return swapTargets(abilityData.from).map(sq=>({to:sq}));
+ }
+
+ return [];
+}
+
+/* =================================
+   通常移動
+================================= */
+
+function clickSquare(square) {
+ if(isFinished() || thinking || isCpuTurn())return;
+
+ if(abilityMode) {
+  abilityTarget(square);
+  return;
+ }
+
+ const piece=game.get(square);
+
+ if(selected) {
+  const move=legalMoves({
+   square:selected,
+   verbose:true
+  }).find(m=>m.to===square);
+
+  if(move) {
+   const result=game.move({
+    from:move.from,
+    to:move.to,
+    promotion:"q"
+   });
+
+   if(result) {
+    playMoveSound(!!result.captured,result.captured==="k");
+    trackPromotionMove(result);
+    addLog(
+     sideName(result.color)+
+     "："+result.from+" → "+result.to+
+     (result.captured?"（捕獲）":"")
+    );
+
+    if(result.captured==="k") {
+     winner=result.color;
+     addLog(sideName(result.color)+"の勝利！通常移動でキングを撃破！");
+    }
+
+    // 解淵眼：駒を取ったら手番を自分に戻して、もう一度通常行動できる
+    if(kaiengan && kaiengan.color===result.color && !winner) {
+     if(result.captured && !kaiengan.bonusUsed) {
+      kaiengan.bonusUsed=true;
+
+      const fen=game.fen().split(" ");
+      fen[1]=result.color;
+      fen[3]="-";
+      game.load(fen.join(" "),{skipValidation:true});
+
+      addLog("解淵眼！駒を取ったので、もう一度通常行動できる");
+      selected=null;
+      render();
+      return;
+     }
+
+     kaiengan=null;
+    }
+
+    selected=null;
+    expireEffects(result.color);
+    checkOutcome();
+    render();
+
+    if(isCpuTurn()&&!isFinished())cpuMove();
+    return;
+   }
+  }
+ }
+
+ if(piece && piece.color===game.turn()) {
+  selected=square;
+ } else {
+  selected=null;
+ }
+
+ render();
+}
+
+/* =================================
+   エレメント消費
+================================= */
+
+function spend(c,color) {
+ if(elements[color]<c.cost) {
+  addLog("エレメント不足！");
+  return false;
+ }
+
+ elements[color]-=c.cost;
+ playSound(c.id);
+
+ addLog(
+  sideName(color)+"："+c.name+
+  "「"+c.ability+"」発動（-"+c.cost+"）"
+ );
+
+ return true;
+}
+
+/* =================================
+   ターン終了
+================================= */
+
+function switchTurn(color) {
+ const fen=game.fen().split(" ");
+
+ fen[1]=enemy(color);
+ fen[3]="-";
+ fen[5]=String(Number(fen[5])+1);
+
+ game.load(fen.join(" "),{skipValidation:true});
+
+ expireEffects(color);
+
+ selected=null;
+ abilityMode=false;
+ abilityData=null;
+ pendingAbility=null;
+ kaiengan=null;
+
+ checkOutcome();
+ render();
+
+ if(isCpuTurn()&&!isFinished()) {
+  cpuMove();
+ }
+}
+
+/* =================================
+   窮奇惨禅翼（吹き飛ばし）
+================================= */
+
+function blowPieces(centerSquare) {
+ const files="abcdefgh";
+ const cx=centerSquare.charCodeAt(0)-97;
+ const cy=Number(centerSquare[1]);
+
+ const snapshot=new Map();
+ game.board().forEach(row=>{
+  row.forEach(piece=>{
+   if(piece)snapshot.set(piece.square,piece);
+  });
+ });
+
+ const blownSquares=new Set();
+ for(const sq of snapshot.keys()) {
+  if(sq===centerSquare)continue;
+  const fx=sq.charCodeAt(0)-97;
+  const fy=Number(sq[1]);
+  if(Math.max(Math.abs(fx-cx),Math.abs(fy-cy))<=1) {
+   blownSquares.add(sq);
+  }
+ }
+
+ const moves=[];
+
+ for(const sq of blownSquares) {
+  const fx=sq.charCodeAt(0)-97;
+  const fy=Number(sq[1]);
+  const dx=Math.sign(fx-cx);
+  const dy=Math.sign(fy-cy);
+
+  let nx=fx;
+  let ny=fy;
+
+  while(true) {
+   const tx=nx+dx;
+   const ty=ny+dy;
+   if(tx<0 || tx>7 || ty<1 || ty>8)break;
+
+   const targetSquare=files[tx]+ty;
+   if(snapshot.has(targetSquare) && !blownSquares.has(targetSquare))break;
+
+   nx=tx;
+   ny=ty;
+  }
+
+  if(nx!==fx || ny!==fy) {
+   moves.push({
+    from:sq,
+    to:files[nx]+ny,
+    piece:snapshot.get(sq)
+   });
+  }
+ }
+
+ moves.forEach(m=>game.remove(m.from));
+ moves.forEach(m=>{
+  game.put(m.piece,m.to);
+
+  if(promotedPawns.has(m.from)) {
+   promotedPawns.delete(m.from);
+   promotedPawns.add(m.to);
+  }
+  if(noAbilityPawns.has(m.from)) {
+   noAbilityPawns.delete(m.from);
+   noAbilityPawns.add(m.to);
+  }
+ });
+
+ return moves;
+}
+
+/* =================================
+   能力ボタン
+================================= */
+
+function showAbilityChoice(c) {
+ const host=$("abilityChoice");
+ host.innerHTML="";
+ host.classList.remove("hidden");
+ abilityChoosing=selected;
+
+ const list=[
+  {key:"kyouha_blow", ability:c.ability, cost:c.cost, desc:c.desc},
+  {
+   key:c.ability2.key, ability:c.ability2.ability,
+   cost:c.ability2.cost, desc:c.ability2.desc
+  }
+ ];
+
+ list.forEach(a=>{
+  const btn=document.createElement("button");
+  btn.className="btn";
+  btn.textContent=a.ability+"（消費"+a.cost+"）";
+  btn.addEventListener("click",()=>{
+   pendingAbility={
+    ...c,
+    ability:a.ability,
+    cost:a.cost,
+    desc:a.desc,
+    key:a.key
+   };
+   host.classList.add("hidden");
+   abilityChoosing=null;
+   abilityButton();
+  });
+  host.appendChild(btn);
+ });
+}
+
+function abilityButton() {
+ if(!selected || isFinished())return;
+
+ const piece=game.get(selected);
+ if(!piece || piece.color!==game.turn())return;
+
+ if(kaiengan) {
+  addLog("解淵眼の通常行動を先に行ってください。");
+  return;
+ }
+
+ const c=getPieceChar(piece,selected);
+
+ // 同時能力持ちは、まず使う能力を選ぶ
+ if(c.ability2 && !pendingAbility) {
+  showAbilityChoice(c);
+  render();
+  return;
+ }
+
+ const ab=pendingAbility || c;
+ const key=pendingAbility ? pendingAbility.key : c.id;
+
+ if(elements[piece.color]<ab.cost) {
+  addLog("エレメントが足りません。");
+  return;
+ }
+
+ /* 窮奇惨禅翼 */
+ if(key==="kyouha_blow") {
+  if(!spend(ab,piece.color))return;
+
+  const blown=blowPieces(selected);
+
+  addLog(
+   blown.length
+    ? "吹き飛ばした！"+blown.map(m=>m.from+"→"+m.to).join("、")
+    : "吹き飛ばせる駒がなかった。"
+  );
+
+  pendingAbility=null;
+  switchTurn(piece.color);
+  return;
+ }
+
+ /* 饕餮狂潮汐 */
+ if(key==="kyouha_tide") {
+  if(!spend(ab,piece.color))return;
+
+  tide={
+   owner:piece.color,
+   parity:squareParity(selected)
+  };
+
+  addLog("饕餮狂潮汐！同じ色のマスに居る駒は通常移動できない！");
+  pendingAbility=null;
+  switchTurn(piece.color);
+  return;
+ }
+
+ /* 解淵眼 */
+ if(c.id==="ast") {
+  if(!spend(c,piece.color))return;
+
+  kaiengan={color:piece.color};
+  addLog("解淵眼！通常行動をしてください。駒を取ると、もう一度通常行動できます。");
+  selected=null;
+  render();
+  return;
+ }
+
+ /* 天候掌握 */
+ if(c.id==="shuria") {
+  if(!spend(c,piece.color))return;
+
+  weather={
+   color:enemy(piece.color),
+   file:selected[0]
+  };
+
+  addLog(selected[0]+"列に嵐が発生！");
+  switchTurn(piece.color);
+  return;
+ }
+
+ /* 爆裂・解 */
+ if(c.id==="kagiri") {
+  explodeKagiri(piece,c);
+  return;
+ }
+
+ /* 気配感知 */
+ if(c.id==="bishop") {
+  if(!spend(c,piece.color))return;
+
+  magicGuard[piece.color]=true;
+
+  addLog("気配感知を発動！");
+  switchTurn(piece.color);
+  return;
+ }
+
+ abilityMode=true;
+ render();
+}
+
+/* =================================
+   能力対象判定
+================================= */
+
+function distance(a,b) {
+ return {
+  x:Math.abs(a.charCodeAt(0)-b.charCodeAt(0)),
+  y:Math.abs(Number(a[1])-Number(b[1]))
+ };
+}
+
+function clearLine(from,to) {
+ const d=distance(from,to);
+
+ const dx=Math.sign(
+  to.charCodeAt(0)-from.charCodeAt(0)
+ );
+
+ const dy=Math.sign(
+  Number(to[1])-Number(from[1])
+ );
+
+ let x=from.charCodeAt(0)-97;
+ let y=Number(from[1])-1;
+
+ for(let i=1;i<Math.max(d.x,d.y);i++) {
+  x+=dx;
+  y+=dy;
+
+  const square=String.fromCharCode(x+97)+(y+1);
+
+  if(game.get(square))return false;
+ }
+
+ return true;
+}
+
+/* =================================
+   誤動操作ヘルパー
+================================= */
+
+function enemyPieceMoves(square) {
+ const piece=game.get(square);
+ if(!piece)return [];
+
+ const foe=piece.color;
+ const test=enableUnsafeKingMoves(new Chess(cpuFlipFen(foe),{skipValidation:true}));
+
+ return test.moves({square,verbose:true}).filter(move=>{
+  if(move.captured==="k")return false;
+
+  if(
+   weather && weather.color===foe &&
+   (move.from[0]===weather.file || move.to[0]===weather.file)
+  )return false;
+
+  if(
+   silenced && silenced.color===foe &&
+   move.from===silenced.square
+  )return false;
+
+  if(move.captured && shields[move.to] && shields[move.to]!==foe) {
+   return false;
+  }
+
+  return true;
+ });
+}
+
+function handleMeigetsu(piece,c,square) {
+ /* 第1段階：動かす相手駒を選ぶ */
+ if(!abilityData) {
+  const target=game.get(square);
+
+  if(!target || target.color===piece.color) {
+   addLog("相手の駒を選択してください。");
+   return;
+  }
+
+  abilityData={from:square};
+  addLog(square+"の駒を選択。移動先を選んでください。");
+  render();
+  return;
+ }
+
+ /* 第2段階：その駒の通常移動で動かす */
+ const from=abilityData.from;
+ const moving=game.get(from);
+
+ if(!moving) {
+  abilityData=null;
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ const move=enemyPieceMoves(from).find(m=>m.to===square);
+
+ if(!move) {
+  addLog("そのマスへは移動できません。");
+  return;
+ }
+
+ if(!spend(c,piece.color)) {
+  abilityData=null;
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ const foe=enemy(piece.color);
+
+ /* 手番を一時的に相手へ渡して、その駒の通常移動として実行する */
+ const fen=game.fen().split(" ");
+ fen[1]=foe;
+ fen[3]="-";
+ game.load(fen.join(" "),{skipValidation:true});
+
+ const result=game.move({
+  from:move.from,
+  to:move.to,
+  promotion:"q"
+ });
+
+ if(!result) {
+  const back=game.fen().split(" ");
+  back[1]=piece.color;
+  game.load(back.join(" "),{skipValidation:true});
+  elements[piece.color]+=c.cost;
+  abilityData=null;
+  abilityMode=false;
+  addLog("誤動操作に失敗しました。");
+  render();
+  return;
+ }
+
+ trackPromotionMove(result);
+
+ noReturn={
+  color:foe,
+  square:result.to,
+  forbidden:from
+ };
+
+ addLog(
+  "誤動操作！"+from+"の駒を"+result.to+
+  "へ移動させた（次のターン通常移動では元の位置に戻れない）"
+ );
+
+ abilityData=null;
+ switchTurn(piece.color);
+}
+
+function explosionVictims(centerSquare,ownerColor) {
+ const files="abcdefgh";
+ const tx=centerSquare.charCodeAt(0)-97;
+ const ty=Number(centerSquare[1]);
+ const victims=[];
+
+ for(let dx=-1;dx<=1;dx++) {
+  for(let dy=-1;dy<=1;dy++) {
+   if(dx===0 && dy===0)continue;
+
+   const fx=tx+dx;
+   const fy=ty+dy;
+   if(fx<0 || fx>7 || fy<1 || fy>8)continue;
+
+   const sq=files[fx]+fy;
+   const victim=game.get(sq);
+   if(!victim)continue;
+
+   if(victim.color!==ownerColor && magicGuard[victim.color])continue;
+
+   victims.push({square:sq,piece:victim});
+  }
+ }
+
+ return victims;
+}
+
+function explodeKagiri(piece,c) {
+ if(!spend(c,piece.color))return;
+
+ const victims=explosionVictims(selected,piece.color);
+ const ownKingHit=victims.some(
+  v=>v.piece.type==="k" && v.piece.color===piece.color
+ );
+ const foeKingHit=victims.some(
+  v=>v.piece.type==="k" && v.piece.color!==piece.color
+ );
+
+ victims.forEach(v=>{
+  game.remove(v.square);
+  clearPieceRecords(v.square);
+ });
+
+ addLog(
+  "爆裂・解！"+selected+"の周囲の駒"+
+  (victims.length
+   ? "（"+victims.map(v=>v.square).join("・")+"）"
+   : "")+
+  "を攻撃した！"
+ );
+
+ if(ownKingHit) {
+  winner=enemy(piece.color);
+  addLog(sideName(winner)+"の勝利！爆裂・解で自分のキングを巻き込んだ！");
+  selected=null;
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ if(foeKingHit) {
+  winner=piece.color;
+  addLog(sideName(piece.color)+"の勝利！爆裂・解でキングを撃破！");
+  selected=null;
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ switchTurn(piece.color);
+}
+
+/* =================================
+   逆転支配ヘルパー
+================================= */
+
+function swapTargets(firstSquare) {
+ const first=game.get(firstSquare);
+ if(!first)return [];
+
+ const out=[];
+ game.board().forEach(row=>{
+  row.forEach(piece=>{
+   if(
+    piece &&
+    piece.color!==first.color &&
+    piece.type===first.type
+   )out.push(piece.square);
+  });
+ });
+ return out;
+}
+
+function handleRairen(piece,c,square) {
+ /* 第1段階：交換する片方の駒を選ぶ（味方でも相手でもよい） */
+ if(!abilityData) {
+  const target=game.get(square);
+
+  if(!target) {
+   addLog("交換する駒を選択してください。");
+   return;
+  }
+
+  abilityData={from:square};
+  addLog(square+"の駒を選択。交換相手を選んでください。");
+  render();
+  return;
+ }
+
+ const firstSquare=abilityData.from;
+ const first=game.get(firstSquare);
+ const target=game.get(square);
+
+ if(!first) {
+  abilityData=null;
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ /* 同じ側の駒をクリックしたら選択し直し */
+ if(target && target.color===first.color && square!==firstSquare) {
+  abilityData={from:square};
+  addLog(square+"の駒を選択。交換相手を選んでください。");
+  render();
+  return;
+ }
+
+ if(
+  !target ||
+  target.color===first.color ||
+  target.type!==first.type
+ ) {
+  addLog("駒の種類が同じ相手駒を選んでください。");
+  return;
+ }
+
+ if(!spend(c,piece.color)) {
+  abilityData=null;
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ game.remove(firstSquare);
+ game.remove(square);
+ game.put(first,square);
+ game.put(target,firstSquare);
+
+ // 昇格ポーン／能力なしポーンの記録も位置に追従させる
+ const firstPromoted=promotedPawns.has(firstSquare);
+ const targetPromoted=promotedPawns.has(square);
+ const firstNoAbility=noAbilityPawns.has(firstSquare);
+ const targetNoAbility=noAbilityPawns.has(square);
+ promotedPawns.delete(firstSquare);
+ promotedPawns.delete(square);
+ noAbilityPawns.delete(firstSquare);
+ noAbilityPawns.delete(square);
+ if(firstPromoted)promotedPawns.add(square);
+ if(targetPromoted)promotedPawns.add(firstSquare);
+ if(firstNoAbility)noAbilityPawns.add(square);
+ if(targetNoAbility)noAbilityPawns.add(firstSquare);
+
+ addLog(
+  "逆転支配！"+firstSquare+"と"+square+"の駒を交換した！"
+ );
+
+ abilityData=null;
+ switchTurn(piece.color);
+}
+
+/* =================================
+   能力実行
+================================= */
+
+function abilityTarget(square) {
+ const piece=game.get(selected);
+ if(!piece)return;
+
+ const c=getPieceChar(piece,selected);
+
+ const target=game.get(square);
+ const d=distance(selected,square);
+
+ /* 誤動操作は2段階選択 */
+ if(c.id==="meigetsu") {
+  handleMeigetsu(piece,c,square);
+  return;
+ }
+
+ /* 逆転支配は2段階選択 */
+ if(c.id==="rairen") {
+  handleRairen(piece,c,square);
+  return;
+ }
+
+ let valid=false;
+
+ switch(c.id) {
+
+  case "yomi":
+   valid=
+    !target &&
+    Math.max(d.x,d.y)<=2 &&
+    d.x+d.y>0;
+   break;
+
+  case "shoya":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    (d.x===0 || d.y===0 || d.x===d.y) &&
+    Math.max(d.x,d.y)<=3 &&
+    clearLine(selected,square);
+   break;
+
+  case "sora":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    Math.max(d.x,d.y)<=2 &&
+    d.x+d.y>0;
+   break;
+
+  case "aroran":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    (d.x===0 || d.y===0 || d.x===d.y) &&
+    Math.max(d.x,d.y)<=2 &&
+    Math.max(d.x,d.y)>0 &&
+    clearLine(selected,square);
+   break;
+
+  case "hakuto":
+   valid=
+    !!target &&
+    target.color!==piece.color &&
+    (
+     (d.x===1 && d.y===2) ||
+     (d.x===2 && d.y===1)
+    );
+   break;
+
+  case "karin":
+   valid=
+    !!target &&
+    target.color!==piece.color;
+   break;
+
+  case "rook":
+   valid=
+    !!target &&
+    target.color===piece.color;
+   break;
+
+  case "nanase":
+   valid=
+    !target &&
+    square[1]===selected[1] &&
+    square!==selected;
+   break;
+
+  case "pawn":
+   valid=
+    piece.type==="p" &&
+    legalMoves({
+     square:selected,
+     verbose:true
+    },true).some(m=>m.to===square);
+   break;
+ }
+
+ if(!valid) {
+  addLog("そのマスは能力の対象外です。");
+  return;
+ }
+
+ /* 気配感知：次の相手ターン中、能力攻撃を防ぐ */
+ if(
+  ["shoya","sora","hakuto","aroran"].includes(c.id) &&
+  target &&
+  magicGuard[target.color]
+ ) {
+  addLog("気配感知で能力攻撃を防がれた！");
+  abilityMode=false;
+  render();
+  return;
+ }
+
+ if(!spend(c,piece.color))return;
+
+ /* 三次元掌握 */
+ if(c.id==="yomi") {
+  const movingPiece=game.remove(selected);
+  game.put(movingPiece,square);
+
+  addLog(selected+"から"+square+"へ転位！");
+ }
+
+ /* エンチャントボール */
+ if(c.id==="aroran") {
+  const files="abcdefgh";
+  const tx=square.charCodeAt(0)-97;
+  const ty=Number(square[1]);
+  const hits=[];
+
+  for(let dx=-1;dx<=1;dx++) {
+   for(let dy=-1;dy<=1;dy++) {
+    const fx=tx+dx;
+    const fy=ty+dy;
+    if(fx<0 || fx>7 || fy<1 || fy>8)continue;
+
+    const sq=files[fx]+fy;
+    const victim=game.get(sq);
+
+    if(victim && victim.color!==piece.color) {
+     hits.push({square:sq,piece:victim});
+    }
+   }
+  }
+
+  const kingHit=hits.some(hit=>hit.piece.type==="k");
+
+  hits.forEach(hit=>{
+   game.remove(hit.square);
+   clearPieceRecords(hit.square);
+  });
+
+  addLog(
+   square+"を中心に爆発！"+
+   hits.map(hit=>hit.square).join("・")+
+   "の敵駒を撃破！"
+  );
+
+  if(kingHit) {
+   winner=piece.color;
+   addLog(
+    sideName(piece.color)+"の勝利！"+
+    c.ability+"でキングを撃破！"
+   );
+   selected=null;
+   abilityMode=false;
+   render();
+   return;
+  }
+ }
+
+ /* 攻撃能力 */
+ if(
+  ["shoya","sora","hakuto"].includes(c.id)
+ ) {
+  if(target.type==="k") {
+   winner=piece.color;
+   addLog(
+    sideName(piece.color)+"の勝利！"+
+    c.ability+"でキングを撃破！"
+   );
+   selected=null;
+   abilityMode=false;
+   render();
+   return;
+  }
+
+  game.remove(square);
+  clearPieceRecords(square);
+  addLog(square+"の敵駒を撃破！");
+ }
+
+ /* 音響絶界 */
+ if(c.id==="karin") {
+  if(target.type==="k") {
+   elements[piece.color]+=c.cost;
+   addLog("キングには使用できません。");
+   abilityMode=false;
+   render();
+   return;
+  }
+
+  silenced={
+   square:square,
+   color:enemy(piece.color)
+  };
+
+  addLog(square+"の駒を音響絶界で封じた！");
+ }
+
+ /* 簡易結界 */
+ if(c.id==="rook") {
+  shields[square]=piece.color;
+  addLog(square+"の味方駒に結界を付与！");
+ }
+
+ /* ダストサテライト */
+ if(c.id==="nanase") {
+  game.put({type:"p",color:piece.color},square);
+  noAbilityPawns.add(square);
+
+  addLog(square+"に能力なしポーンを配置！");
+ }
+
+ /* 前進強化 */
+ if(c.id==="pawn") {
+  const move=legalMoves({
+   square:selected,
+   verbose:true
+  },true).find(m=>m.to===square);
+
+  if(move) {
+   const result=game.move({
+    from:selected,
+    to:square,
+    promotion:"q"
+   });
+
+   trackPromotionMove(result);
+   addLog("ポーンが前進強化！");
+  }
+ }
+
+ switchTurn(piece.color);
+}
+
+
+/* =================================
+   CPU能力判断
+================================= */
+
+function cpuPieces(color) {
+ const out=[];
+ game.board().forEach(row=>{
+  row.forEach(piece=>{
+   if(piece && piece.color===color)out.push(piece);
+  });
+ });
+ return out;
+}
+
+function cpuCharOf(piece) {
+ return getPieceChar(piece,piece.square);
+}
+
+function cpuFindPiece(color,charId) {
+ return cpuPieces(color).find(
+  piece=>cpuCharOf(piece).id===charId
+ ) || null;
+}
+
+function cpuAbilityRange(charId,from,to) {
+ const d=distance(from,to);
+
+ if(charId==="shoya") {
+  return Math.max(d.x,d.y)<=3 && Math.max(d.x,d.y)>0 &&
+   (d.x===0 || d.y===0 || d.x===d.y) &&
+   clearLine(from,to);
+ }
+
+ if(charId==="sora") {
+  return Math.max(d.x,d.y)<=2 && d.x+d.y>0;
+ }
+
+ if(charId==="hakuto") {
+  return (d.x===1 && d.y===2) || (d.x===2 && d.y===1);
+ }
+
+ if(charId==="aroran") {
+  return Math.max(d.x,d.y)<=2 && Math.max(d.x,d.y)>0 &&
+   (d.x===0 || d.y===0 || d.x===d.y) &&
+   clearLine(from,to);
+ }
+
+ return false;
+}
+
+function cpuAbilityAttacks(color) {
+ // 気配感知が有効な間は能力攻撃が全て防がれるので候補にしない
+ if(magicGuard[enemy(color)])return [];
+
+ const out=[];
+
+ for(const piece of cpuPieces(color)) {
+  const c=cpuCharOf(piece);
+
+  if(!["shoya","sora","hakuto","aroran"].includes(c.id))continue;
+  if(elements[color]<c.cost)continue;
+
+  for(const target of cpuPieces(enemy(color))) {
+   if(cpuAbilityRange(c.id,piece.square,target.square)) {
+    out.push({piece, char:c, target, value:VALUE[target.type]});
+   }
+  }
+ }
+
+ out.sort((a,b)=>b.value-a.value);
+ return out;
+}
+
+function cpuFlipFen(color) {
+ const fen=game.fen().split(" ");
+ fen[1]=color;
+ fen[3]="-";
+ return fen.join(" ");
+}
+
+// 次の相手ターンに通常移動でキングを取られる手があるか
+function cpuKingCaptureThreats(color) {
+ const foe=enemy(color);
+ const king=cpuPieces(color).find(p=>p.type==="k");
+ if(!king)return [];
+
+ const test=enableUnsafeKingMoves(new Chess(cpuFlipFen(foe),{skipValidation:true}));
+
+ return test.moves({verbose:true}).filter(move=>{
+  if(move.captured!=="k")return false;
+  if(shields[king.square]===color)return false;
+  if(silenced && silenced.color===foe && move.from===silenced.square)return false;
+  if(weather && weather.color===foe &&
+   (move.from[0]===weather.file || move.to[0]===weather.file))return false;
+  return true;
+ });
+}
+
+// 相手の能力攻撃がキング／クイーンに届いているか
+function cpuAbilityThreats(color) {
+ const foe=enemy(color);
+ if(magicGuard[color])return [];
+
+ const out=[];
+
+ for(const piece of cpuPieces(foe)) {
+  const c=cpuCharOf(piece);
+
+  if(!["shoya","sora","hakuto","aroran","kagiri"].includes(c.id))continue;
+  if(elements[foe]<c.cost)continue;
+
+  for(const target of cpuPieces(color)) {
+   if(target.type!=="k" && target.type!=="q")continue;
+
+   const d=distance(piece.square,target.square);
+   const inRange=c.id==="kagiri"
+    ? Math.max(d.x,d.y)<=1 && d.x+d.y>0
+    : cpuAbilityRange(c.id,piece.square,target.square);
+
+   if(inRange) {
+    out.push({attacker:piece, char:c, target});
+   }
+  }
+ }
+
+ return out;
+}
+
+// キングの転位先のうち、通常攻撃でチェックにならないマスを探す
+function cpuSafeTeleport(color) {
+ const king=cpuPieces(color).find(p=>p.type==="k");
+ if(!king)return null;
+
+ const c=cpuCharOf(king);
+ if(c.id!=="yomi" || elements[color]<c.cost)return null;
+
+ const files="abcdefgh";
+
+ for(let dx=-2;dx<=2;dx++) {
+  for(let dy=-2;dy<=2;dy++) {
+   if(dx===0 && dy===0)continue;
+
+   const fx=king.square.charCodeAt(0)-97+dx;
+   const fy=Number(king.square[1])+dy;
+   if(fx<0 || fx>7 || fy<1 || fy>8)continue;
+
+   const dest=files[fx]+fy;
+   if(game.get(dest))continue;
+
+   const test=enableUnsafeKingMoves(new Chess(game.fen(),{skipValidation:true}));
+   const moved=test.remove(king.square);
+   if(!moved || !test.put(moved,dest))continue;
+   if(!test.isCheck())return {piece:king, char:c, target:dest};
+  }
+ }
+
+ return null;
+}
+
+// 対象指定型の能力をCPUが使う。ターンが進んだらtrue
+function cpuDoTargeted(attackerPiece,targetSquare) {
+ const color=game.turn();
+ selected=attackerPiece.square;
+ abilityMode=true;
+ abilityTarget(targetSquare);
+
+ const done=winner!==null || game.turn()!==color;
+ selected=null;
+ abilityMode=false;
+ return done;
+}
+
+// 即時発動型（天候掌握・気配感知）をCPUが使う
+function cpuDoInstant(piece) {
+ const color=game.turn();
+ selected=piece.square;
+ abilityButton();
+
+ const done=winner!==null || game.turn()!==color;
+ selected=null;
+ abilityMode=false;
+ return done;
+}
+
+function cpuTryAbility(color) {
+ const attacks=cpuAbilityAttacks(color);
+
+ // 1. 能力でキングを撃破できるなら即決
+ if(attacks.length && attacks[0].target.type==="k") {
+  if(cpuDoTargeted(attacks[0].piece,attacks[0].target.square))return true;
+ }
+
+ // 爆裂・解：自分のキングを巻き込まず、敵キング撃破か収支が合う時だけ使う
+ const kagiri=cpuFindPiece(color,"kagiri");
+ if(kagiri && elements[color]>=cpuCharOf(kagiri).cost) {
+  const victims=explosionVictims(kagiri.square,color);
+  const ownKing=victims.some(
+   v=>v.piece.type==="k" && v.piece.color===color
+  );
+  const foeKing=victims.some(
+   v=>v.piece.type==="k" && v.piece.color!==color
+  );
+  const net=victims.reduce(
+   (sum,v)=>sum+(v.piece.color===color?-VALUE[v.piece.type]:VALUE[v.piece.type]),
+   0
+  );
+
+  if(!ownKing && (foeKing || net>=600) && cpuDoInstant(kagiri)) {
+   return true;
+  }
+ }
+
+ const abilityThreats=cpuAbilityThreats(color);
+ const kingAbilityThreat=abilityThreats.find(t=>t.target.type==="k");
+
+ // 2. 能力攻撃でキングが狙われている：転位→気配感知→攻撃者の撃破
+ if(kingAbilityThreat) {
+  const teleport=cpuSafeTeleport(color);
+  if(teleport && cpuDoTargeted(teleport.piece,teleport.target))return true;
+
+  const guard=cpuFindPiece(color,"bishop");
+  if(guard && elements[color]>=cpuCharOf(guard).cost &&
+   cpuDoInstant(guard))return true;
+
+  const kill=attacks.find(a=>a.target.square===kingAbilityThreat.attacker.square);
+  if(kill && cpuDoTargeted(kill.piece,kill.target.square))return true;
+ }
+
+ // 3. 通常移動でキングを取られる危機：転位→キングに結界→攻撃者を封じる→嵐
+ const normalThreats=cpuKingCaptureThreats(color);
+
+ if(normalThreats.length) {
+  const teleport=cpuSafeTeleport(color);
+  if(teleport && cpuDoTargeted(teleport.piece,teleport.target))return true;
+
+  const king=cpuPieces(color).find(p=>p.type==="k");
+  const rook=cpuFindPiece(color,"rook");
+  if(rook && king && elements[color]>=cpuCharOf(rook).cost &&
+   cpuDoTargeted(rook,king.square))return true;
+
+  const karin=cpuFindPiece(color,"karin");
+  const attackerSquare=normalThreats[0].from;
+  const attackerPiece=game.get(attackerSquare);
+  if(karin && attackerPiece && attackerPiece.type!=="k" &&
+   elements[color]>=cpuCharOf(karin).cost &&
+   cpuDoTargeted(karin,attackerSquare))return true;
+
+  const shuria=cpuFindPiece(color,"shuria");
+  if(shuria && king && elements[color]>=cpuCharOf(shuria).cost &&
+   (shuria.square[0]===attackerSquare[0] || shuria.square[0]===king.square[0]) &&
+   cpuDoInstant(shuria))return true;
+ }
+
+ // 4. 高価値の駒への能力攻撃（クイーン能力はルーク以上、炎水分解はビショップ級以上）
+ for(const attack of attacks) {
+  const threshold=attack.char.id==="hakuto" ? 300 : 500;
+  if(attack.value<threshold)break;
+  if(cpuDoTargeted(attack.piece,attack.target.square))return true;
+  break;
+ }
+
+ // 5. クイーンが能力攻撃で狙われているなら気配感知で守る
+ if(abilityThreats.some(t=>t.target.type==="q")) {
+  const guard=cpuFindPiece(color,"bishop");
+  if(guard && elements[color]>=cpuCharOf(guard).cost &&
+   cpuDoInstant(guard))return true;
+ }
+
+ // 解淵眼：損しない駒取り（取られる駒以上の価値）があるなら発動してから通常移動する
+ const ast=cpuFindPiece(color,"ast");
+ if(
+  ast &&
+  elements[color]>=cpuCharOf(ast).cost &&
+  legalMoves({verbose:true}).some(
+   move=>move.captured && VALUE[move.captured]>=VALUE[move.piece]
+  )
+ ) {
+  cpuDoInstant(ast);
+ }
+
+ // ポーンの前進強化は通常移動と同じなのでCPUは使わない
+ return false;
+}
+
+/* =================================
+   CPU
+================================= */
+
+function cpuMove() {
+ if(!isCpuTurn() || isFinished() || thinking)return;
+
+ thinking=true;
+ selected=null;
+ render();
+
+ $("status").textContent="コンピュータが考えています…";
+
+ setTimeout(()=>{
+  if(!isCpuTurn() || isFinished()) {
+   thinking=false;
+   return;
+  }
+
+  if(cpuTryAbility(game.turn())) {
+   thinking=false;
+   render();
+   return;
+  }
+
+  const moves=legalMoves({verbose:true});
+
+  if(moves.length===0) {
+   thinking=false;
+   checkOutcome();
+   render();
+   return;
+  }
+
+  const color=game.turn();
+  let best=-Infinity;
+  let choices=[];
+
+  for(const move of moves) {
+   let score=0;
+
+   // キングを直接取れる手はCPUの最優先候補にする。
+   if(move.captured==="k") {
+    score=1000000;
+    if(score>best) {
+     best=score;
+     choices=[move];
+    } else if(score===best) {
+     choices.push(move);
+    }
+    continue;
+   }
+
+   const test=enableUnsafeKingMoves(new Chess(game.fen(),{skipValidation:true}));
+
+   test.move({
+    from:move.from,
+    to:move.to,
+    promotion:move.promotion||"q"
+   });
+
+   test.board().forEach(row=>{
+    row.forEach(piece=>{
+     if(piece) {
+      score+=
+       (piece.color===color?1:-1)*
+       VALUE[piece.type];
+     }
+    });
+   });
+
+   if(test.isCheck())score+=35;
+   if(test.isCheckmate())score+=100000;
+
+   score+=Math.random()*10;
+
+   if(score>best) {
+    best=score;
+    choices=[move];
+   } else if(score===best) {
+    choices.push(move);
+   }
+  }
+
+  const move=choices[
+   Math.floor(Math.random()*choices.length)
+  ];
+
+  const result=game.move({
+   from:move.from,
+   to:move.to,
+   promotion:move.promotion||"q"
+  });
+
+  if(result) {
+   playMoveSound(!!result.captured,result.captured==="k");
+   trackPromotionMove(result);
+   addLog(
+    "CPU："+move.from+" → "+move.to+
+    (move.captured?"（捕獲）":"")
+   );
+
+   if(result.captured==="k") {
+    winner=result.color;
+    addLog(sideName(result.color)+"の勝利！通常移動でキングを撃破！");
+   }
+
+   // 解淵眼：駒を取ったら、効果の期限処理をせずにもう一度行動する
+   let bonusAction=false;
+
+   if(kaiengan && kaiengan.color===result.color && !winner) {
+    if(result.captured && !kaiengan.bonusUsed) {
+     kaiengan.bonusUsed=true;
+
+     const fen=game.fen().split(" ");
+     fen[1]=result.color;
+     fen[3]="-";
+     game.load(fen.join(" "),{skipValidation:true});
+
+     addLog("解淵眼！CPUがもう一度通常行動する");
+     bonusAction=true;
+    } else {
+     kaiengan=null;
+    }
+   }
+
+   if(!bonusAction) {
+    expireEffects(result.color);
+    checkOutcome();
+   }
+  }
+
+  thinking=false;
+  render();
+
+  if(bonusAction && isCpuTurn() && !isFinished()) {
+   cpuMove();
+  }
+
+ },450);
+}
+
+/* =================================
+   デッキ編成
+================================= */
+
+function renderSlots() {
+ const side=$("sideSelect").value;
+ const kinds=[
+  "King","Queen","Rook",
+  "Bishop","Knight","Pawn"
+ ];
+
+ const host=$("slots");
+ host.innerHTML="";
+
+ kinds.forEach(kind=>{
+  const wrap=document.createElement("div");
+  wrap.style.marginBottom="10px";
+
+  const label=document.createElement("label");
+  label.className="muted";
+  label.textContent=kind+"枠";
+
+  const select=document.createElement("select");
+  select.style.width="100%";
+  select.style.marginTop="4px";
+
+  CHARS.filter(c=>c.kind===kind && !c.listedOnly)
+   .sort((a,b)=>kindNumOf(a,kind)-kindNumOf(b,kind))
+   .forEach(c=>{
+   const option=document.createElement("option");
+   option.value=c.id;
+   option.textContent=c.name+"（"+c.el+"）";
+   option.selected=decks[side][kind]===c.id;
+   select.appendChild(option);
+  });
+
+  select.addEventListener("change",()=>{
+   decks[side][kind]=select.value;
+   updateDeckTotal();
+  });
+
+  wrap.append(label,select);
+  host.appendChild(wrap);
+ });
+
+ updateDeckTotal();
+}
+
+function updateDeckTotal() {
+ $("deckTotal").textContent=deckTotal(
+  $("sideSelect").value
+ );
+}
+
+function renderAbilityList() {
+ const host=$("abilityList");
+ host.innerHTML="";
+
+ [...CHARS]
+ .sort((a,b)=>a.aNum-b.aNum)
+ .forEach(c=>{
+  const div=document.createElement("div");
+  div.className="char";
+
+  const name=document.createElement("b");
+  name.textContent=c.name+(c.listedOnly?"（未実装）":"");
+
+  const info=document.createElement("div");
+  info.innerHTML=
+   c.kind+"<br>"+
+   "エレメント："+c.el+"<br>"+
+   c.ability+"<br>"+
+   "分類："+c.type+"<br>"+
+   "消費："+c.cost+"<br>"+
+   (c.ability2
+    ? c.ability2.ability+"<br>"+
+      "分類："+c.ability2.type+"<br>"+
+      "消費："+c.ability2.cost+"<br>"
+    : "")+
+   (c.note ? "※"+c.note+"<br>" : "");
+
+  const desc=document.createElement("span");
+  desc.className="muted";
+  desc.textContent=c.desc+
+   (c.ability2 ? " ／ "+c.ability2.ability+"："+c.ability2.desc : "");
+
+  div.append(name,info,desc);
+  host.appendChild(div);
+ });
+}
+
+/* =================================
+   UIイベント
+================================= */
+
+document.querySelectorAll(".tab").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>{
+   x.classList.toggle("active",x===btn);
+  });
+
+  $("deck").classList.toggle(
+   "hidden",btn.dataset.tab!=="deck"
+  );
+
+  $("rules").classList.toggle(
+   "hidden",btn.dataset.tab!=="rules"
+  );
+ });
+});
+
+$("sideSelect").addEventListener("change",renderSlots);
+
+$("applyDeck").addEventListener("click",init);
+
+$("ability").addEventListener("click",abilityButton);
+
+$("cancel").addEventListener("click",()=>{
+ abilityMode=false;
+ abilityData=null;
+ pendingAbility=null;
+ abilityChoosing=null;
+ $("abilityChoice").classList.add("hidden");
+ render();
+});
+
+$("reset").addEventListener("click",init);
+
+$("flip").addEventListener("click",()=>{
+ flipped=!flipped;
+ render();
+});
+
+$("mode").addEventListener("change",()=>{
+ selected=null;
+ render();
+
+ if(isCpuTurn())cpuMove();
+});
+
+$("humanSide").addEventListener("change",()=>{
+ flipped=$("humanSide").value==="b";
+ init();
+});
+
+/* =================================
+   起動
+================================= */
+
+renderSlots();
+renderAbilityList();
+init();
+
+</script>
+</body>
+</html>
